@@ -1,0 +1,460 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="data:,">
+  <title>Rakhul M · Skills in Practice</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --canvas: #e8e7e0;
+      --paper: #fbfaf5;
+      --panel: #fffefa;
+      --ink: #212725;
+      --muted: #515c59;
+      --line: #cbcec5;
+      --accent: #254ca9;
+      --wash: #e9eef9;
+      --plate: #dce6f6;
+      --grid: #c9d7ee;
+      --sheet: #f1f6ff;
+      --edge: #8ba6cd;
+      --serif: Georgia, 'Times New Roman', serif;
+      --mono: ui-monospace, Consolas, monospace;
+    }
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --canvas: #10161e;
+      --paper: #19212c;
+      --panel: #202a37;
+      --ink: #f4f0e6;
+      --muted: #bdc7d0;
+      --line: #414e5d;
+      --accent: #b1c7ff;
+      --wash: #2b394e;
+      --plate: #24354d;
+      --grid: #2e415b;
+      --sheet: #304560;
+      --edge: #7191b8;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--canvas); color: var(--ink); font: 1rem/1.55 system-ui, sans-serif; }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+    main {
+      width: min(calc(100% - 2rem), 66rem);
+      margin: clamp(1rem, 5vw, 4.5rem) auto;
+      padding: clamp(1.1rem, 4vw, 3.25rem);
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: .65rem;
+      box-shadow: 0 1rem 3rem #0d18200e;
+    }
+    h1, h2, h3, p { margin: 0; }
+    h1, h2, h3 { font-family: var(--serif); font-weight: 400; letter-spacing: -.045em; line-height: 1.08; }
+    .identity {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 1.2rem;
+      padding-bottom: clamp(1.4rem, 3vw, 2.4rem);
+      border-bottom: 1px solid var(--line);
+    }
+    .monogram {
+      display: grid;
+      place-items: center;
+      width: 4.1rem;
+      aspect-ratio: 1;
+      background: var(--ink);
+      color: var(--paper);
+      border-radius: 50%;
+      font: italic 1.8rem var(--serif);
+      letter-spacing: -.1em;
+      padding-right: .12em;
+    }
+    h1 { font-size: clamp(2.2rem, 4.5vw, 3.6rem); }
+    .role { color: var(--muted); margin-top: .2rem; }
+    .theme {
+      display: flex;
+      align-items: center;
+      gap: .55rem;
+      min-height: 44px;
+      padding: .5rem .9rem;
+      border: 1px solid var(--line);
+      border-radius: 2rem;
+      background: var(--panel);
+      font-size: .85rem;
+    }
+    .theme::before {
+      content: '';
+      width: .95rem;
+      height: .95rem;
+      border-radius: 50%;
+      border: 1px solid currentColor;
+      background: linear-gradient(90deg, currentColor 50%, transparent 50%);
+    }
+    .theme:hover, .theme[aria-pressed="true"] { background: var(--wash); color: var(--accent); }
+    .work {
+      display: grid;
+      grid-template-columns: minmax(16rem, .83fr) minmax(0, 1.65fr);
+      gap: clamp(1.5rem, 4.5vw, 3.75rem);
+      margin-top: clamp(1.6rem, 3.5vw, 2.75rem);
+    }
+    h2 { font-size: clamp(2.5rem, 4.4vw, 3.65rem); }
+    h2 em { display: block; color: var(--accent); }
+    .skills { margin-top: 1.8rem; }
+    .skill {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: .4rem;
+      width: 100%;
+      min-height: 3.4rem;
+      padding: .8rem .85rem;
+      background: transparent;
+      border: 0;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+    }
+    .skill:hover { background: var(--wash); }
+    .skill[aria-pressed="true"] { background: var(--wash); color: var(--accent); font-weight: 650; box-shadow: inset 3px 0 var(--accent); }
+    .skill span { visibility: hidden; font-size: 1.2rem; }
+    .skill[aria-pressed="true"] span { visibility: visible; }
+    .story {
+      border: 1px solid var(--line);
+      border-radius: .5rem;
+      overflow: hidden;
+      background: var(--panel);
+    }
+    .plate {
+      display: grid;
+      place-items: center;
+      color: var(--accent);
+      background-color: var(--plate);
+      background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+      background-size: 1.25rem 1.25rem;
+    }
+    /* Keep the hit area steady even as the inspection frame moves under the pointer. */
+    .plate svg { display: block; width: 100%; height: clamp(10rem, 16vw, 13rem); pointer-events: none; }
+    .inspection-frame { transform: translate(var(--scan-x, 0px), var(--scan-y, 0px)); }
+    .print-offset { opacity: var(--mismatch, .35); }
+    .callout { opacity: var(--leader, 1); }
+    .diagram-mark { fill: currentColor; }
+    .keyword-mark { opacity: var(--keyword, 0); }
+    .semantic-mark { opacity: var(--semantic, 0); }
+    .merge-mark { opacity: var(--merge, 0); }
+    .citation-mark { opacity: var(--citation, 0); }
+    .record-mark { opacity: 0; }
+    svg[data-row="1"] .row-one,
+    svg[data-row="2"] .row-two,
+    svg[data-row="3"] .row-three { opacity: .42; }
+    svg[data-row] .record-link { stroke-width: 3px; }
+    @media (prefers-reduced-motion: reduce) {
+      .inspection-frame { transform: none; }
+    }
+    .label { color: var(--accent); font: 650 .72rem/1.45 var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+    .story-heading { padding: 1.35rem 1.5rem 0; }
+    h3 { font-size: clamp(1.8rem, 3.25vw, 2.65rem); margin-top: .45rem; }
+    .summary { margin: .85rem 1.5rem 1.3rem; }
+    .result { padding: 1rem 1.5rem; border-top: 1px solid var(--line); color: var(--muted); }
+    .result .label { display: block; margin-bottom: .3rem; }
+    @media (prefers-reduced-motion: no-preference) {
+      .inspection-frame { transition: transform 100ms ease-out; }
+      .diagram-mark, .print-offset, .callout { transition: opacity 150ms ease-out; }
+      .record-link { transition: stroke-width 150ms ease-out; }
+      .story { animation: reveal .18s ease-out; }
+      @keyframes reveal { from { opacity: .65; } to { opacity: 1; } }
+    }
+    @media (max-width: 45rem) {
+      main { width: calc(100% - 1rem); margin-block: .5rem; padding: clamp(.8rem, 3vw, 1.35rem); }
+      .identity { gap: .65rem; padding-bottom: .8rem; }
+      .monogram { width: 2.5rem; font-size: 1.25rem; }
+      h1 { font-size: clamp(1.75rem, 5vw, 2.3rem); }
+      .role { font-size: .9375rem; }
+      .theme { padding-inline: .65rem; }
+      .work { grid-template-columns: minmax(0, 1fr); margin-top: 1rem; gap: .8rem; }
+      h2 { font-size: clamp(1.65rem, 5vw, 2rem); }
+      h2 em { display: inline; }
+      .skills { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.15fr); margin-top: .7rem; }
+      .skill {
+        justify-content: center;
+        min-height: 48px;
+        padding: .45rem .2rem;
+        text-align: center;
+        font-size: .875rem;
+        line-height: 1.3;
+        overflow-wrap: anywhere;
+      }
+      .skill[aria-pressed="true"] { box-shadow: inset 0 -3px var(--accent); }
+      .skill span { display: none; }
+      /* A shallow full-width stage gives touch and text their own space. */
+      .plate svg { height: clamp(8.75rem, 38vw, 11rem); }
+      .story-heading { padding: .85rem .9rem 0; }
+      h3 { font-size: clamp(1.45rem, 5vw, 1.85rem); margin-top: .25rem; }
+      .summary, .result { font-size: 1rem; line-height: 1.45; }
+      .summary { margin: .55rem .9rem .8rem; }
+      .result { padding: .65rem .9rem .8rem; }
+      .result .label { margin-bottom: .15rem; }
+    }
+    @media (max-width: 32rem) {
+      .identity { grid-template-columns: auto minmax(0, 1fr) auto; row-gap: .2rem; }
+      .nameplate { display: contents; }
+      .role { grid-row: 2; grid-column: 1 / -1; margin: 0; }
+      .theme { grid-row: 1; grid-column: 3; }
+    }
+    @media (max-width: 22rem) {
+      .identity { column-gap: .4rem; }
+      .monogram { width: 2rem; font-size: 1.1rem; }
+      .theme { gap: .35rem; padding-inline: .5rem; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="identity">
+      <span class="monogram" aria-hidden="true">RM</span>
+      <div class="nameplate"><h1>Rakhul M</h1><p class="role">AI/ML &amp; Software Engineer</p></div>
+      <button type="button" class="theme" id="theme" aria-pressed="false">Dark mode</button>
+    </header>
+    <section class="work" aria-labelledby="work-title">
+      <div>
+        <h2 id="work-title">Skills <em>in practice</em></h2>
+        <div class="skills" role="group" aria-label="Choose a skill">
+          <button type="button" class="skill" aria-pressed="true" aria-controls="vision">Computer Vision<span aria-hidden="true">&rarr;</span></button>
+          <button type="button" class="skill" aria-pressed="false" aria-controls="rag">Generative AI &amp; RAG<span aria-hidden="true">&rarr;</span></button>
+          <button type="button" class="skill" aria-pressed="false" aria-controls="full-stack">Full-Stack Development<span aria-hidden="true">&rarr;</span></button>
+        </div>
+      </div>
+      <div aria-live="polite" aria-atomic="true">
+        <article class="story" id="vision">
+          <div class="plate" aria-hidden="true">
+            <svg viewBox="0 0 300 170" focusable="false">
+              <g id="print-sheet" transform="translate(142 87) rotate(-16) skewX(14) scale(1 .72)" stroke-linejoin="round">
+                <rect x="-75" y="-47" width="148" height="109" rx="4" fill="var(--edge)" stroke="currentColor"/>
+                <rect x="-68" y="-54" width="148" height="109" rx="4" fill="var(--sheet)" stroke="currentColor"/>
+                <rect x="-60" y="-63" width="148" height="109" rx="4" fill="var(--sheet)" stroke="currentColor"/>
+                <rect x="-53" y="-56" width="134" height="95" rx="2" fill="none" stroke="var(--edge)" stroke-dasharray="3 3"/>
+                <g id="print" fill="none" stroke="currentColor" stroke-width="2.4">
+                  <path d="M-30 19 Q-10 -55 13 -7 T56 -33 M-28 26 Q-8 -48 15 0 T58 -26 M-26 33 Q-6 -41 17 7 T60 -19"/>
+                </g>
+                <use class="print-offset" href="#print" transform="translate(-4 -4)"/>
+                <g class="inspection-frame">
+                  <rect x="36" y="-22" width="19" height="23" rx="1" fill="none" stroke="currentColor" stroke-width="1.7"/>
+                </g>
+              </g>
+              <g class="callout" stroke="currentColor" fill="none"><path d="M187 57l20-15h35"/><circle cx="245" cy="42" r="3" fill="currentColor"/></g>
+            </svg>
+          </div>
+          <div class="story-heading">
+            <p class="label">RDX Digital Technologies</p>
+            <h3>Inspecting garment prints</h3>
+          </div>
+          <p class="summary">To spot print defects, I used Python and OpenCV to align each captured image with a golden reference, then compared their colors.</p>
+          <p class="result"><span class="label">Outcome</span>The inspection system was tested and deployed in customer production environments.</p>
+        </article>
+        <article class="story" id="rag" hidden>
+          <div class="plate" aria-hidden="true">
+            <svg viewBox="0 0 300 170" focusable="false">
+              <g fill="var(--sheet)" stroke="currentColor" stroke-linejoin="round">
+                <path d="M49 44h57v35H49z M49 101h57v35H49z"/>
+                <path d="M106 61h24l23 29-23 28h-24 M153 90h30" fill="none"/>
+                <g class="diagram-mark" stroke="none">
+                  <g class="keyword-mark">
+                    <rect x="49" y="44" width="57" height="35" opacity=".3"/>
+                    <path d="M106 61h24l23 29" fill="none" stroke="currentColor" stroke-width="3"/>
+                  </g>
+                  <g class="semantic-mark">
+                    <rect x="49" y="101" width="57" height="35" opacity=".3"/>
+                    <path d="M106 118h24l23-28" fill="none" stroke="currentColor" stroke-width="3"/>
+                  </g>
+                  <path class="merge-mark" d="M153 90h30" stroke="currentColor" stroke-width="3"/>
+                </g>
+                <circle cx="153" cy="90" r="5" fill="currentColor"/>
+                <path d="M182 36h50l19 18v85h-69z M232 36v18h19"/>
+                <path d="M195 68h43 M195 78h34 M195 103h40 M195 113h28 M60 55h34 M60 63h23"/>
+                <path d="M61 124l9-15 11 10 12-9" fill="none"/>
+                <rect x="192" y="84" width="46" height="10" fill="var(--edge)" stroke="none"/>
+                <rect class="diagram-mark citation-mark" x="192" y="84" width="46" height="10" stroke="none"/>
+              </g>
+            </svg>
+          </div>
+          <div class="story-heading">
+            <p class="label">Personal project</p>
+            <h3>Answers you can trace</h3>
+          </div>
+          <p class="summary">For my enterprise document Q&amp;A app, I combined semantic and keyword search, then reranked the results to find relevant passages.</p>
+          <p class="result"><span class="label">Outcome</span>Each answer includes citations so users can inspect the sources behind it.</p>
+        </article>
+        <article class="story" id="full-stack" hidden>
+          <div class="plate" aria-hidden="true">
+            <svg viewBox="0 0 300 170" focusable="false">
+              <g stroke="currentColor" fill="var(--sheet)" stroke-linejoin="round">
+                <g id="receipt" transform="rotate(-9 108 86)">
+                  <path d="M70 27h76v118l-8-5-8 5-8-5-8 5-8-5-8 5-8-5-8 5-12-6z"/>
+                  <g class="diagram-mark" stroke="none">
+                    <rect class="record-mark row-one" x="79" y="73" width="56" height="10"/>
+                    <rect class="record-mark row-two" x="79" y="85" width="56" height="10"/>
+                    <rect class="record-mark row-three" x="79" y="107" width="56" height="10"/>
+                  </g>
+                  <path d="M83 49h48 M83 58h30 M83 79h24m13 0h11 M83 90h20m17 0h11 M83 113h48"/>
+                </g>
+                <path class="record-link" d="M146 96h27v-8h19" fill="none"/>
+                <path d="M191 64h65v57h-65z" /><path d="M191 78h65 M213 78v43 M191 92h65 M191 106h65"/>
+                <g class="diagram-mark" stroke="none">
+                  <rect class="record-mark row-one" x="192" y="79" width="63" height="12"/>
+                  <rect class="record-mark row-two" x="192" y="93" width="63" height="12"/>
+                  <rect class="record-mark row-three" x="192" y="107" width="63" height="13"/>
+                </g>
+                <circle cx="173" cy="96" r="3" fill="currentColor"/>
+              </g>
+            </svg>
+          </div>
+          <div class="story-heading">
+            <p class="label">Client project</p>
+            <h3>Billing for a jewellery business</h3>
+          </div>
+          <p class="summary">I built a billing and inventory app to manage customers, orders, and settlements using React, FastAPI, and PostgreSQL.</p>
+          <p class="result"><span class="label">Outcome</span>I deployed the frontend and backend with a working cloud database.</p>
+        </article>
+      </div>
+    </section>
+  </main>
+  <script>
+    const themeButton = document.querySelector('#theme');
+    const systemTheme = window.matchMedia('(prefers-color-scheme: dark)');
+    const themeKey = 'rakhul-profile-theme';
+    let preferredTheme;
+    try {
+      preferredTheme = localStorage.getItem(themeKey);
+    } catch {
+      // Some browsers restrict storage for local files.
+    }
+
+    function updateTheme() {
+      const dark = ['light', 'dark'].includes(preferredTheme)
+        ? preferredTheme === 'dark' : systemTheme.matches;
+      document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      themeButton.setAttribute('aria-pressed', String(dark));
+    }
+
+    themeButton.addEventListener('click', () => {
+      preferredTheme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+      updateTheme();
+      try {
+        localStorage.setItem(themeKey, preferredTheme);
+      } catch {
+        // The choice still applies for the current visit.
+      }
+    });
+    systemTheme.addEventListener('change', updateTheme);
+    updateTheme();
+
+    // Read pointer coordinates in the drawing's own space, including mobile scaling.
+    function localPoint(element, point) {
+      return point.matrixTransform(element.getScreenCTM().inverse());
+    }
+
+    function clamp(value, min = 0, max = 1) {
+      return Math.max(min, Math.min(max, value));
+    }
+
+    function inspectPrint(svg, point) {
+      const { x, y } = localPoint(document.querySelector('#print-sheet'), point);
+      // Keep the frame on the top sheet. Its resting center marks the mismatch.
+      const dx = clamp(x, -43, 70) - 45.5;
+      const dy = clamp(y, -42, 29) + 10.5;
+      const proximity = 1 - clamp(Math.hypot(dx, dy) / 48);
+      svg.style.setProperty('--scan-x', dx + 'px');
+      svg.style.setProperty('--scan-y', dy + 'px');
+      svg.style.setProperty('--mismatch', .35 + .65 * proximity);
+      svg.style.setProperty('--leader', proximity);
+    }
+
+    function traceRetrieval(svg, point) {
+      const { x, y } = localPoint(svg, point);
+      const input = clamp((182 - x) / 62);
+      const keyword = clamp((118 - y) / 56);
+      svg.style.setProperty('--keyword', input * keyword);
+      svg.style.setProperty('--semantic', input * (1 - keyword));
+      svg.style.setProperty('--merge', clamp((x - 105) / 52));
+      svg.style.setProperty('--citation', clamp((x - 159) / 42));
+    }
+
+    function traceRecord(svg, point) {
+      const { x, y } = localPoint(svg, point);
+      if (x < 160) {
+        const receiptY = localPoint(document.querySelector('#receipt'), point).y;
+        svg.dataset.row = receiptY < 85 ? '1' : receiptY < 102 ? '2' : '3';
+      } else {
+        svg.dataset.row = y < 92 ? '1' : y < 106 ? '2' : '3';
+      }
+    }
+
+    const renderDiagram = { vision: inspectPrint, rag: traceRetrieval, 'full-stack': traceRecord };
+    const work = document.querySelector('.work');
+    let activeSvg;
+    let frame = 0;
+    let latestPoint;
+
+    function resetDiagram() {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      if (activeSvg) {
+        activeSvg.removeAttribute('style');
+        delete activeSvg.dataset.row;
+        activeSvg = null;
+      }
+    }
+
+    function trackPointer(event) {
+      const plate = event.target.closest('.plate');
+      if (!plate) return;
+      activeSvg = plate.querySelector('svg');
+      latestPoint = new DOMPoint(event.clientX, event.clientY);
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        renderDiagram[activeSvg.closest('article').id](activeSvg, latestPoint);
+      });
+    }
+
+    // Delegate to the visible plate. Touch uses the browser's tap/click gesture
+    // so a swipe scrolls normally and never selects an illustration position.
+    work.addEventListener('pointermove', event => {
+      if (event.pointerType !== 'touch') trackPointer(event);
+    });
+    work.addEventListener('pointerover', event => {
+      if (event.pointerType !== 'touch') trackPointer(event);
+    });
+    work.addEventListener('pointerout', event => {
+      const plate = event.target.closest('.plate');
+      if (event.pointerType !== 'touch' && plate && !plate.contains(event.relatedTarget)) resetDiagram();
+    });
+    work.addEventListener('click', event => {
+      if (event.detail) trackPointer(event);
+    });
+    document.addEventListener('pointerdown', event => {
+      if (!event.target.closest('.plate')) resetDiagram();
+    });
+    window.addEventListener('blur', resetDiagram);
+    window.addEventListener('scroll', resetDiagram, { passive: true });
+    window.addEventListener('resize', resetDiagram);
+    work.addEventListener('pointercancel', resetDiagram);
+
+    const skillButtons = document.querySelectorAll('.skill');
+    function selectSkill(selectedButton) {
+      resetDiagram();
+      for (const button of skillButtons) {
+        const selected = button === selectedButton;
+        button.setAttribute('aria-pressed', String(selected));
+        document.getElementById(button.getAttribute('aria-controls')).hidden = !selected;
+      }
+    }
+    for (const button of skillButtons) {
+      button.addEventListener('click', () => selectSkill(button));
+    }
+  </script>
+</body>
+</html>
